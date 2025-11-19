@@ -1,46 +1,82 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import '../controllers/auth_controller.dart';
+import 'package:pas_11pplg2_04/controllers/login.controller.dart';
 
-class LoginPage extends StatelessWidget {
-  final authC = Get.find<AuthController>();
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController usernameC = TextEditingController();
+  final TextEditingController passwordC = TextEditingController();
+  bool isLoading = false;
+
+  final LoginController _loginController = LoginController();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.blue.shade100,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(25),
-          child: Column(
-            children: [
-              Text('Welcome Back!', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.blue.shade900)),
-              SizedBox(height: 10),
-              Text('Login to continue', style: TextStyle(color: Colors.blueGrey)),
-              SizedBox(height: 30),
-
-              Container(
-                padding: EdgeInsets.all(20),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8)]),
-                child: Column(
-                  children: [
-                    TextField(controller: authC.usernameC, decoration: InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-                    SizedBox(height: 16),
-                    Obx(() => TextField(controller: authC.passwordC, obscureText: authC.hidePass.value, decoration: InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), suffixIcon: IconButton(icon: Icon(authC.hidePass.value ? Icons.visibility_off : Icons.visibility), onPressed: () => authC.hidePass.value = !authC.hidePass.value)))),
-                    SizedBox(height: 20),
-                    Obx(() => ElevatedButton(
-                      onPressed: authC.isLoading.value ? null : () => authC.login(),
-                      style: ElevatedButton.styleFrom(minimumSize: Size(double.infinity, 48)),
-                      child: authC.isLoading.value ? CircularProgressIndicator(color: Colors.white) : Text('Login'),
-                    )),
-                  ],
-                ),
+      appBar: AppBar(title: const Text('Login')),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextField(
+              controller: usernameC,
+              decoration: const InputDecoration(
+                labelText: 'Username',
+                border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: passwordC,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Password',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: isLoading
+                    ? null
+                    : () async {
+                        setState(() => isLoading = true);
 
-              SizedBox(height: 12),
-              TextButton(onPressed: () => Get.toNamed(Route.register), child: Text('Belum punya akun? Register'))
-            ],
-          ),
+                        final result = await _loginController.login(
+                          usernameC.text.trim(),
+                          passwordC.text.trim(),
+                        );
+
+                        setState(() => isLoading = false);
+
+                        if (result["success"] == true) {
+                          Navigator.pushReplacementNamed(context, '/home');
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(result["message"])),
+                          );
+                        }
+                      },
+                child: isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text("Login"),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/register');
+              },
+              child: const Text("Belum punya akun? Register"),
+            ),
+          ],
         ),
       ),
     );

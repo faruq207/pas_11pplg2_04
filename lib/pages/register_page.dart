@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pas_11pplg2_04/controllers/register.controller.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -8,100 +9,106 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  final TextEditingController _namaController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _tanggalController = TextEditingController();
-  String? _gender;
+  final usernameC = TextEditingController();
+  final passwordC = TextEditingController();
+  final fullNameC = TextEditingController();
+  final emailC = TextEditingController();
+
+  bool isLoading = false;
+  final RegisterController _controller = RegisterController();
+
+  // Regex sederhana untuk validasi email
+  bool isValidEmail(String email) {
+    final regex = RegExp(r"^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$");
+    return regex.hasMatch(email);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Registrasi")),
+      appBar: AppBar(title: const Text("Register")),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              TextField(
-                controller: _namaController,
-                decoration: const InputDecoration(
-                  labelText: "Nama",
-                  border: OutlineInputBorder(),
-                ),
+        child: ListView(
+          children: [
+            TextField(
+              controller: usernameC,
+              decoration: const InputDecoration(
+                labelText: "Username",
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: "Email / Username",
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: "Password",
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
+            ),
+            const SizedBox(height: 12),
 
-              DropdownButtonFormField<String>(
-                value: _gender,
-                decoration: const InputDecoration(
-                  labelText: "Jenis Kelamin",
-                  border: OutlineInputBorder(),
-                ),
-                items: ["Laki-laki", "Perempuan"]
-                    .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-                    .toList(),
-                onChanged: (val) => setState(() => _gender = val),
+            TextField(
+              controller: fullNameC,
+              decoration: const InputDecoration(
+                labelText: "Full Name",
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 12),
+            ),
+            const SizedBox(height: 12),
 
-              TextField(
-                controller: _tanggalController,
-                readOnly: true,
-                decoration: const InputDecoration(
-                  labelText: "Tanggal Lahir",
-                  border: OutlineInputBorder(),
-                ),
-                onTap: () async {
-                  DateTime? date = await showDatePicker(
-                    context: context,
-                    initialDate: DateTime(2000),
-                    firstDate: DateTime(1900),
-                    lastDate: DateTime.now(),
-                  );
-                  if (date != null) {
-                    _tanggalController.text =
-                        "${date.day}/${date.month}/${date.year}";
-                  }
-                },
+            TextField(
+              controller: emailC,
+              decoration: const InputDecoration(
+                labelText: "Email",
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 12),
 
-              
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white, 
-                  ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Registrasi Berhasil")),
-                    );
-                  },
-                  child: const Text("Daftar"),
-                ),
+            TextField(
+              controller: passwordC,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: "Password",
+                border: OutlineInputBorder(),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: isLoading
+                    ? null
+                    : () async {
+                        final email = emailC.text.trim();
+
+                        // Validasi email sebelum request
+                        if (!isValidEmail(email)) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text("Email tidak valid")),
+                          );
+                          return;
+                        }
+
+                        setState(() => isLoading = true);
+
+                        final result = await _controller.register(
+                          username: usernameC.text.trim(),
+                          password: passwordC.text,
+                          fullName: fullNameC.text.trim(),
+                          email: email,
+                        );
+
+                        setState(() => isLoading = false);
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(result["message"])),
+                        );
+
+                        if (result["success"]) {
+                          Navigator.pop(context);
+                        }
+                      },
+                child: isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text("Register"),
+              ),
+            ),
+          ],
         ),
       ),
     );
